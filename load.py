@@ -17,6 +17,9 @@ from config import config, appname
 from theme import theme
 import myNotebook as nb
 
+# Newer EDMC versions replaced nb.Entry with nb.EntryMenu
+Entry = getattr(nb, "EntryMenu", None) or getattr(nb, "Entry", None) or ttk.Entry
+
 # Initialize module variables
 this = sys.modules[__name__]
 this.plugin_name = "CarrierComm"
@@ -36,6 +39,8 @@ if not this.logger.hasHandlers():
 
 STATE_FILE = os.path.join(os.path.dirname(__file__), this.plugin_name, "carrier_state.json")
 os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
+
+carrier_state: Dict[str, Any] = {}
 
 # Tkinter variables
 CarrierTrackerSetting: Optional[tk.IntVar] = None
@@ -154,7 +159,7 @@ def plugin_prefs(parent: nb.Notebook, cmdr: str, is_beta: bool) -> Optional[tk.F
     cur_row += 1
 
     nb.Label(this.conf_frame, text="Discord Webhook URL").grid(row=cur_row, padx=PADX, pady=PADY, sticky=tk.W)
-    webhook_entry = nb.Entry(this.conf_frame, textvariable=this.webhookURL, width=50, show="*")  # Mask the text
+    webhook_entry = Entry(this.conf_frame, textvariable=this.webhookURL, width=50, show="*")  # Mask the text
     webhook_entry.grid(row=cur_row, column=1, padx=PADX, pady=0, sticky=tk.EW)  # Full width for the entry
 
     # Add a button to toggle visibility
@@ -172,7 +177,7 @@ def plugin_prefs(parent: nb.Notebook, cmdr: str, is_beta: bool) -> Optional[tk.F
     cur_row += 1
 
     nb.Label(this.conf_frame, text="Carrier Image URL").grid(row=cur_row, padx=PADX, pady=PADY, sticky=tk.W)
-    image_entry = nb.Entry(this.conf_frame, textvariable=this.carrierImageURL, width=50, show="*")  # Mask the text
+    image_entry = Entry(this.conf_frame, textvariable=this.carrierImageURL, width=50, show="*")  # Mask the text
     image_entry.grid(row=cur_row, column=1, padx=PADX, pady=PADY, sticky=tk.EW)  # Full width for the entry
 
     # Add a button to toggle visibility for the image URL
@@ -304,19 +309,9 @@ def plugin_start3(plugin_dir):
     this.carrierImageURL.set(config.get_str('carrier_image_url'))
 
     # Load boolean preferences with default values
-    this.departureMessage.set(config.get_bool('departure_message'))
-    this.cancelledMessage.set(config.get_bool('cancelled_message'))
-    this.arrivalMessage.set(config.get_bool('arrival_message'))
-
-    # Handle defaults if necessary
-    if this.departureMessage.get() is None:
-        this.departureMessage.set(True)  # Default value
-
-    if this.cancelledMessage.get() is None:
-        this.cancelledMessage.set(True)  # Default value
-
-    if this.arrivalMessage.get() is None:
-        this.arrivalMessage.set(False)  # Default value
+    this.departureMessage.set(config.get_bool('departure_message', default=True))
+    this.cancelledMessage.set(config.get_bool('cancelled_message', default=True))
+    this.arrivalMessage.set(config.get_bool('arrival_message', default=False))
 
     return this.plugin_name
 
